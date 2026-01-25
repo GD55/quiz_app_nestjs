@@ -12,3 +12,20 @@ model User {
   password    String
   createdAt   DateTime     @default(now())
 }
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Quiz {
+  id         String     @id @default(uuid())
+  title      String
+  status     QuizStatus @default(DRAFT)
+  questions  Json
+  authorId   String
+  createdAt  DateTime   @default(now())
+  publishedAt DateTime?
+
+  @@index([authorId])
+}
