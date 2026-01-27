@@ -20,3 +20,15 @@ export class QuizQuestionDto {
     type: QuestionType;
     options: QuizOptionDto[];
 }
+
+export class SanitizedQuizOption {
+    id: string;
+    text: string;
+}
+
+export class SanitizedQuizQuestion {
+    id: string;
+    text: string;
+    type: QuestionType;
+    options: SanitizedQuizOption[];
+}

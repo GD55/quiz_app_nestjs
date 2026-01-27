@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateQuizDto, QuestionType } from './dto/quiz.dto';
+import { sanitizeQuizQuestions } from '../utils/quiz-sanitizer';
 
 @Injectable()
 export class QuizService {
@@ -23,8 +24,6 @@ export class QuizService {
       },
     });
 
-    if (!quizzes) throw new NotFoundException('Quiz not found');
-
     return quizzes;
   }
   
@@ -41,70 +40,113 @@ export class QuizService {
       }
     });
 
-    if (!quizzes) throw new NotFoundException('Quiz not found');
-
     return quizzes;
   }
 
   async createQuiz(authorId: string, dto: CreateQuizDto) {
-    this.validateQuestions(dto.questions);
+    try {
+      this.validateQuestions(dto.questions);
 
-    return this.prisma.quiz.create({
-      data: {
-        title: dto.title,
-        questions: dto.questions as any,
-        authorId,
-      },
-    });
+      const quiz = await this.prisma.quiz.create({
+        data: {
+          title: dto.title,
+          questions: dto.questions as any,
+          authorId,
+        },
+      });
+
+      return {
+        id: quiz.id,
+        title: quiz.title,
+        status: quiz.status,
+        createdAt: quiz.createdAt
+      };
+    } catch (error) {
+      throw new BadRequestException('Failed to create quiz');
+    }
   }
 
   async updateQuiz(quizId: string, authorId: string, dto: CreateQuizDto) {
-    const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
+    try {
+      const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
 
-    this.validateQuestions(dto.questions);
+      this.validateQuestions(dto.questions);
 
-    return this.prisma.quiz.update({
-      where: { id: quiz.id },
-      data: {
-        title: dto.title,
-        questions: dto.questions as any,
-      },
-    });
+      const updatedQuiz = await this.prisma.quiz.update({
+        where: { id: quiz.id },
+        data: {
+          title: dto.title,
+          questions: dto.questions as any,
+        },
+      });
+
+      return {
+        id: updatedQuiz.id,
+        title: updatedQuiz.title,
+        status: updatedQuiz.status,
+        createdAt: updatedQuiz.createdAt
+      };
+    } catch (error) {
+      throw new BadRequestException('Failed to update quiz');
+    }
   }
 
-  // get quiz by id
-  // author can get unpublished quizzes
-  // strip isCorrect from questions and only get published quizzes
   async getQuiz(quizId: string) {
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: quizId },
     });
 
     if (!quiz) throw new NotFoundException('Quiz not found');
+    if (quiz.status !== 'PUBLISHED') {
+      throw new NotFoundException('Quiz not available');
+    }
 
-    return quiz
+    const sanitizedQuestions = sanitizeQuizQuestions(quiz.questions as any[]);
+
+    return {
+      ...quiz,
+      questions: sanitizedQuestions
+    };
   }
 
   async deleteQuiz(quizId: string, authorId: string) {
-    const quiz = await this.getOwnedQuiz(quizId, authorId);
+    try {
+      const quiz = await this.getOwnedQuiz(quizId, authorId);
 
-    return this.prisma.quiz.delete({
-      where: { id: quiz.id },
-    });
+      await this.prisma.quiz.delete({
+        where: { id: quiz.id },
+      });
+
+      return { message: 'Quiz deleted successfully' };
+    } catch (error) {
+      throw new BadRequestException('Failed to delete quiz');
+    }
   }
 
   async publishQuiz(quizId: string, authorId: string) {
-    const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
+    try {
+      const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
 
-    this.validateQuestions(quiz.questions as any[]);
+      this.validateQuestions(quiz.questions as any[]);
 
-    return this.prisma.quiz.update({
-      where: { id: quiz.id },
-      data: {
-        status: 'PUBLISHED',
-        publishedAt: new Date(),
-      },
-    });
+      const publishedQuiz = await this.prisma.quiz.update({
+        where: { id: quiz.id },
+        data: {
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+        },
+      });
+
+      return {
+        id: publishedQuiz.id,
+        title: publishedQuiz.title,
+        status: publishedQuiz.status,
+        createdAt: publishedQuiz.createdAt,
+        publishedAt: publishedQuiz.publishedAt
+      };
+    } catch (error) {
+      throw new BadRequestException('Failed to publish quiz');
+    }
   }
 
   // ----------------- helpers -----------------
