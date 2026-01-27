@@ -8,10 +8,14 @@ import { AuthGuard } from '@nestjs/passport';
 export class QuizController {
     constructor(private readonly quizService: QuizService) { }
 
+    @Get('me')
+    getMyQuizzes(@Req() req) {
+        return this.quizService.getMyQuizzes(req.user.id);
+    }
+    
     @Get()
-    getQuizzes(@Req() req) {
-        const userId = req.user.id;
-        return this.quizService.getQuizzes(userId);
+    getQuizzes() {
+        return this.quizService.getQuizzes();
     }
     
     @Post()
@@ -21,8 +25,8 @@ export class QuizController {
     }
 
     @Get(':id')
-    getQuiz(@Param('id') id: string, @Req() req) {
-        return this.quizService.getQuiz(id, req.user.id);
+    getQuiz(@Param('id') id: string) {
+        return this.quizService.getQuiz(id);
     }
 
     @Put(':id')

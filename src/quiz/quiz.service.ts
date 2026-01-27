@@ -9,15 +9,35 @@ import { CreateQuizDto, QuestionType } from './dto/quiz.dto';
 
 @Injectable()
 export class QuizService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
-  async getQuizzes(authorId: string) {
+  async getMyQuizzes(userId: string) {
     const quizzes = await this.prisma.quiz.findMany({
-      where: { 
-        authorId 
+      where: { authorId: userId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        createdAt: true
+      },
+    });
+
+    if (!quizzes) throw new NotFoundException('Quiz not found');
+
+    return quizzes;
+  }
+  
+  async getQuizzes() {
+    const quizzes = await this.prisma.quiz.findMany({
+      where: {
+        status: 'PUBLISHED'
       },
       select: {
-        id: true
+        id: true,
+        title: true,
+        status: true,
+        createdAt: true
       }
     });
 
@@ -52,7 +72,10 @@ export class QuizService {
     });
   }
 
-  async getQuiz(quizId: string, authorId: string) {
+  // get quiz by id
+  // author can get unpublished quizzes
+  // strip isCorrect from questions and only get published quizzes
+  async getQuiz(quizId: string) {
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: quizId },
     });
@@ -61,7 +84,7 @@ export class QuizService {
 
     return quiz
   }
-  
+
   async deleteQuiz(quizId: string, authorId: string) {
     const quiz = await this.getOwnedQuiz(quizId, authorId);
 
@@ -85,7 +108,7 @@ export class QuizService {
   }
 
   // ----------------- helpers -----------------
-  
+
   private async getOwnedQuiz(quizId: string, authorId: string) {
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: quizId },
