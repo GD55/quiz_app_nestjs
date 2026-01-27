@@ -21,9 +21,9 @@ export class SubmissionsService {
       throw new BadRequestException('Quiz not available');
     }
 
-    // if (userId === quiz.authorId) {
-    //   throw new BadRequestException('You cannot submit your own quiz');
-    // }
+    if (userId === quiz.authorId) {
+      throw new BadRequestException('You cannot submit your own quiz');
+    }
 
     const existingSubmission =
       await this.prisma.submission.findFirst({
