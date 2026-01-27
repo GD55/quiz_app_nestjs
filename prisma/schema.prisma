@@ -41,8 +41,11 @@ model Submission {
   quizId String
   userId String
 
-  answers    Json
+  answers        Json
+  questionScores Json
+
   totalScore Float
+  percentage Float
 
   submittedAt DateTime @default(now())
 
