@@ -7,10 +7,13 @@ datasource db {
 }
 
 model User {
-  id          String       @id @default(uuid())
-  email       String       @unique
-  password    String
-  createdAt   DateTime     @default(now())
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  quizzes     Quiz[]
+  submissions Submission[]
 }
 
 enum QuizStatus {
@@ -19,13 +22,34 @@ enum QuizStatus {
 }
 
 model Quiz {
-  id         String     @id @default(uuid())
-  title      String
-  status     QuizStatus @default(DRAFT)
-  questions  Json
-  authorId   String
-  createdAt  DateTime   @default(now())
+  id          String     @id @default(uuid())
+  title       String
+  status      QuizStatus @default(DRAFT)
+  questions   Json
+  authorId    String
+  createdAt   DateTime   @default(now())
   publishedAt DateTime?
 
+  author      User         @relation(fields: [authorId], references: [id])
+  submissions Submission[]
+
   @@index([authorId])
+}
+
+model Submission {
+  id     String @id @default(uuid())
+  quizId String
+  userId String
+
+  answers    Json
+  totalScore Float
+
+  submittedAt DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, userId])
+  @@index([quizId])
+  @@index([userId])
 }
