@@ -15,7 +15,7 @@ export class AuthService {
             const user = await this.prisma.user.create({
                 data: { email: dto.email, password: hash },
             });
-            return JwtUtils.signToken(this.jwt, user.id, user.email);
+            return { id: user.id, email: user.email };
         } catch (error) {
             if (error.code === 'P2002') throw new ForbiddenException('Email taken');
             throw error;
