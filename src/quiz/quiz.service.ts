@@ -44,9 +44,9 @@ export class QuizService {
   }
 
   async createQuiz(authorId: string, dto: CreateQuizDto) {
-    try {
-      this.validateQuestions(dto.questions);
+    this.validateQuestions(dto.questions);
 
+    try {
       const quiz = await this.prisma.quiz.create({
         data: {
           title: dto.title,
@@ -67,11 +67,11 @@ export class QuizService {
   }
 
   async updateQuiz(quizId: string, authorId: string, dto: CreateQuizDto) {
+    const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
+
+    this.validateQuestions(dto.questions);
+
     try {
-      const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
-
-      this.validateQuestions(dto.questions);
-
       const updatedQuiz = await this.prisma.quiz.update({
         where: { id: quiz.id },
         data: {
@@ -110,9 +110,9 @@ export class QuizService {
   }
 
   async deleteQuiz(quizId: string, authorId: string) {
-    try {
-      const quiz = await this.getOwnedQuiz(quizId, authorId);
+    const quiz = await this.getOwnedQuiz(quizId, authorId);
 
+    try {
       await this.prisma.quiz.delete({
         where: { id: quiz.id },
       });
@@ -124,11 +124,11 @@ export class QuizService {
   }
 
   async publishQuiz(quizId: string, authorId: string) {
+    const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
+
+    this.validateQuestions(quiz.questions as any[]);
+
     try {
-      const quiz = await this.getOwnedDraftQuiz(quizId, authorId);
-
-      this.validateQuestions(quiz.questions as any[]);
-
       const publishedQuiz = await this.prisma.quiz.update({
         where: { id: quiz.id },
         data: {
