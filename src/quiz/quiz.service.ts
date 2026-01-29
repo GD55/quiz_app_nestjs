@@ -126,8 +126,6 @@ export class QuizService {
   async publishQuiz(quizId: string, authorId: string) {
     const quiz = await QuizHelpers.getOwnedDraftQuiz(this.prisma, quizId, authorId);
 
-    QuizHelpers.validateQuestions(quiz.questions as any[]);
-
     try {
       const publishedQuiz = await this.prisma.quiz.update({
         where: { id: quiz.id },
